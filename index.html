@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Family 100</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1e40af; /* Warna background biru baru */
+            color: #e0e1dd;
+        }
+        .font-bungee {
+            font-family: 'Bungee', cursive;
+        }
+        .board-item {
+            background-color: #1b263b;
+            border: 4px solid #415a77;
+            transition: all 0.4s ease;
+            transform-style: preserve-3d;
+        }
+        .board-item.flipped {
+            transform: rotateY(180deg);
+        }
+        .board-item .front, .board-item .back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .board-item .back {
+            transform: rotateY(180deg);
+            background-color: #778da9;
+            color: #0d1b2a;
+        }
+        .strike {
+            transition: opacity 0.3s ease;
+        }
+        .strike.show {
+            opacity: 1;
+        }
+        .modal-bg {
+            background-color: rgba(0,0,0,0.7);
+        }
+        .form-input {
+            background-color: #e0e1dd;
+            color: #0d1b2a;
+            border: 2px solid #415a77;
+        }
+        .main-title {
+            text-shadow: 3px 3px 0px #1c3d5a;
+        }
+        /* Toggle Switch Style */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #68d391;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #68d391;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-container" class="w-full max-w-4xl mx-auto">
+        
+        <!-- Main Menu Screen -->
+        <div id="main-menu-screen" class="text-center">
+            <div class="absolute top-4 right-4">
+                <button id="settings-btn" class="p-2 rounded-full hover:bg-white/20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </button>
+            </div>
+            <h1 class="font-bungee text-6xl md:text-8xl text-yellow-400 main-title mb-12">CAP FAMILY 100</h1>
+            <div class="flex flex-col items-center gap-5">
+                <button id="play-game-menu-btn" class="bg-gray-900 hover:bg-black text-white font-bold py-4 px-10 rounded-lg text-2xl w-full max-w-sm transition-transform transform hover:scale-105">Mulai Bermain</button>
+                <button id="create-question-menu-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-10 rounded-lg text-2xl w-full max-w-sm transition-transform transform hover:scale-105">Buat Pertanyaan</button>
+                <button id="view-questions-btn" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-4 px-10 rounded-lg text-2xl w-full max-w-sm transition-transform transform hover:scale-105">Lihat Pertanyaan</button>
+            </div>
+        </div>
+
+        <!-- Play Game Menu Screen -->
+        <div id="play-game-menu-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bungee text-center mb-8 text-yellow-400">Pilih Babak</h2>
+            <div class="flex flex-col items-center gap-5">
+                <button data-type="rebutan" class="start-game-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Mainkan Babak Rebutan</button>
+                <button data-type="utama" class="start-game-btn bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Mainkan Babak Utama</button>
+                <button data-type="bonus" class="start-game-btn bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Mainkan Babak Bonus</button>
+                <button id="back-to-menu-from-play-btn" class="mt-8 text-gray-300 hover:text-white underline">Kembali ke Menu Utama</button>
+            </div>
+        </div>
+
+        <!-- Main Game Screen -->
+        <main id="main-game" class="hidden">
+            <header class="text-center mb-6">
+                 <h1 id="game-header-title" class="font-bungee text-4xl md:text-6xl text-yellow-400 drop-shadow-lg">FAMILY 100</h1>
+            </header>
+            <div id="question-container" class="mb-6 text-center bg-gray-800 p-4 rounded-lg shadow-lg">
+                <p id="question-text" class="text-xl md:text-2xl font-bold text-white">...</p>
+            </div>
+            <div id="board" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6"></div>
+            <div id="team-play-panel" class="flex justify-between items-center mb-6 gap-4">
+                <div class="team-score bg-red-600 p-4 rounded-lg shadow-md text-center w-1/3">
+                    <h2 class="font-bold text-lg">TIM A</h2>
+                    <p id="score-a" class="font-bungee text-4xl">0</p>
+                </div>
+                <div class="round-info text-center">
+                    <div id="strikes" class="flex justify-center gap-2 mb-2">
+                        <div class="strike opacity-20 font-bungee text-red-500 text-5xl">X</div>
+                        <div class="strike opacity-20 font-bungee text-red-500 text-5xl">X</div>
+                        <div class="strike opacity-20 font-bungee text-red-500 text-5xl">X</div>
+                    </div>
+                    <div class="round-score bg-gray-700 p-3 rounded-lg">
+                        <h2 class="font-bold">TOTAL</h2>
+                        <p id="round-total" class="font-bungee text-3xl text-yellow-400">0</p>
+                    </div>
+                </div>
+                <div class="team-score bg-blue-600 p-4 rounded-lg shadow-md text-center w-1/3">
+                    <h2 class="font-bold text-lg">TIM B</h2>
+                    <p id="score-b" class="font-bungee text-4xl">0</p>
+                </div>
+            </div>
+            <div id="input-area" class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="answer-input" placeholder="Ketik jawabanmu..." class="flex-grow p-3 rounded-lg bg-gray-200 text-gray-900 focus:outline-none focus:ring-4 focus:ring-yellow-400">
+                <button id="submit-answer" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-3 px-6 rounded-lg transition-colors">SUBMIT</button>
+            </div>
+            <div id="message-area" class="text-center mt-4 h-6 font-bold text-2xl"></div>
+            <div class="text-center mt-8 flex justify-center items-center gap-6">
+                <button id="ingame-back-to-menu-btn" class="text-gray-300 hover:text-white underline">Kembali ke Menu Utama</button>
+                <button id="skip-question-btn" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-5 rounded-lg">Next Pertanyaan</button>
+            </div>
+        </main>
+        
+        <!-- Create Question Menu Screen -->
+        <div id="create-question-menu-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bungee text-center mb-8 text-yellow-400">Buat Pertanyaan</h2>
+            <div class="flex flex-col items-center gap-5">
+                <button data-type="rebutan" class="create-question-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Buat Pertanyaan Rebutan</button>
+                <button data-type="utama" class="create-question-btn bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Buat Pertanyaan Utama</button>
+                <button data-type="bonus" class="create-question-btn bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 px-10 rounded-lg text-xl w-full max-w-sm">Buat Pertanyaan Bonus</button>
+                <button id="back-to-menu-from-create-btn" class="mt-8 text-gray-300 hover:text-white underline">Kembali ke Menu Utama</button>
+            </div>
+        </div>
+
+        <!-- Question Form Screen -->
+        <div id="question-form-screen" class="hidden p-6 bg-gray-800 rounded-lg">
+            <h2 id="question-form-title" class="text-3xl font-bungee text-center mb-6 text-yellow-400">Buat Pertanyaan</h2>
+            
+            <div class="mb-6 p-4 border border-gray-600 rounded-lg">
+                <p class="text-center mb-2">Atau, impor beberapa pertanyaan sekaligus dari file CSV.</p>
+                <button id="import-specific-csv-btn" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-2 px-5 rounded-lg w-full">Impor CSV untuk Babak Ini</button>
+                <input type="file" id="specific-csv-file-input" class="hidden" accept=".csv">
+                <p class="text-xs text-gray-400 mt-2 text-center">Format CSV: 3 kolom dengan judul `pertanyaan`, `jawaban`, `skor`.</p>
+            </div>
+
+            <div class="space-y-4">
+                 <p class="text-center font-bold text-gray-400">--- Buat Manual Satu per Satu ---</p>
+                <div>
+                    <label for="new-question-input" class="block font-bold mb-2">Pertanyaan:</label>
+                    <input type="text" id="new-question-input" placeholder="Tulis pertanyaan survei di sini" class="w-full p-3 rounded-lg form-input">
+                </div>
+                <div id="new-answers-container" class="space-y-3"></div>
+                <div class="flex justify-center mt-4">
+                    <button id="add-answer-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-5 rounded-lg">Tambah Jawaban</button>
+                </div>
+                <div id="form-message" class="text-center h-5 text-green-400 mt-4"></div>
+                <div class="flex justify-between gap-4 mt-6">
+                    <button id="back-to-create-menu-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg w-full">Kembali</button>
+                    <button id="save-question-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg w-full">Simpan Pertanyaan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question List Screen -->
+        <div id="question-list-screen" class="hidden p-6 bg-gray-800 rounded-lg">
+            <h2 class="text-3xl font-bungee text-center mb-6 text-yellow-400">Daftar Pertanyaan Anda</h2>
+            <div id="questions-list-container" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                <!-- List of questions will be generated by JS -->
+            </div>
+            <div class="text-center mt-6 flex justify-center gap-4">
+                <button id="back-to-menu-from-list-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg">Kembali ke Menu</button>
+                <button id="delete-all-questions-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg">Hapus Semua</button>
+            </div>
+        </div>
+
+        <!-- Modals -->
+        <div id="settings-modal" class="fixed inset-0 modal-bg items-center justify-center hidden">
+            <div class="bg-white text-gray-900 p-8 rounded-lg shadow-2xl text-center max-w-lg mx-auto">
+                <h2 class="text-2xl font-bold mb-6">Pengaturan Audio</h2>
+                <div class="space-y-6 text-left">
+                    <!-- Volume Control -->
+                    <div>
+                        <h3 class="text-lg font-bold border-b mb-3 pb-2">Volume Master</h3>
+                        <div class="flex items-center gap-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+                            <input type="range" id="master-volume-slider" min="0" max="100" value="100" class="w-full">
+                        </div>
+                    </div>
+                    <!-- Musik Latar -->
+                    <div>
+                        <h3 class="text-lg font-bold border-b mb-3 pb-2">Musik Latar</h3>
+                        <div class="p-2 space-y-3">
+                            <p class="font-bold">Musik Menu Utama</p>
+                            <div class="flex items-center gap-2">
+                                <button id="main-menu-music-select-btn" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">Pilih File</button>
+                                <input type="file" id="main-menu-music-input" class="hidden" accept=".mp3,.wav">
+                                <button id="main-menu-music-play-btn" class="hidden bg-green-500 text-white px-3 py-1 rounded text-sm">Play</button>
+                                <button id="main-menu-music-stop-btn" class="hidden bg-red-500 text-white px-3 py-1 rounded text-sm">Stop</button>
+                                <button id="main-menu-music-delete-btn" class="hidden bg-gray-500 text-white p-1 rounded">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                </button>
+                                <span id="main-menu-music-status" class="text-sm text-gray-600 truncate">(Tidak ada file)</span>
+                            </div>
+                        </div>
+                        <div class="p-2 space-y-3">
+                            <p class="font-bold">Musik Saat Bermain</p>
+                            <div class="flex items-center gap-2">
+                                <button id="ingame-music-select-btn" class="bg-blue-500 text-white px-3 py-1 rounded text-sm">Pilih File</button>
+                                <input type="file" id="ingame-music-input" class="hidden" accept=".mp3,.wav">
+                                <button id="ingame-music-play-btn" class="hidden bg-green-500 text-white px-3 py-1 rounded text-sm">Play</button>
+                                <button id="ingame-music-stop-btn" class="hidden bg-red-500 text-white px-3 py-1 rounded text-sm">Stop</button>
+                                 <button id="ingame-music-delete-btn" class="hidden bg-gray-500 text-white p-1 rounded">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                </button>
+                                <span id="ingame-music-status" class="text-sm text-gray-600 truncate">(Tidak ada file)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Efek Suara -->
+                    <div>
+                        <h3 class="text-lg font-bold border-b mb-3 pb-2">Efek Suara (Internal)</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex items-center justify-between">
+                                <label for="toggle-game-start-sound">Mulai Permainan</label>
+                                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle-game-start-sound" id="toggle-game-start-sound" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="toggle-game-start-sound" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label for="toggle-wrong-answer-sound">Jawaban Salah</label>
+                                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle-wrong-answer-sound" id="toggle-wrong-answer-sound" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="toggle-wrong-answer-sound" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label for="toggle-correct-answer-sound">Jawaban Benar</label>
+                                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle-correct-answer-sound" id="toggle-correct-answer-sound" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="toggle-correct-answer-sound" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <label for="toggle-all-answers-sound">Semua Terungkap</label>
+                                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle-all-answers-sound" id="toggle-all-answers-sound" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="toggle-all-answers-sound" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button id="close-settings-btn" class="mt-8 bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">Tutup</button>
+            </div>
+        </div>
+
+        <div id="round-end-modal" class="fixed inset-0 modal-bg items-center justify-center hidden">
+            <div class="bg-white text-gray-900 p-8 rounded-lg shadow-2xl text-center max-w-sm mx-auto">
+                <h2 id="modal-title" class="text-3xl font-bold mb-4"></h2>
+                <p id="modal-text" class="text-lg mb-6"></p>
+                <button id="next-round-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg">Babak Selanjutnya</button>
+                <button id="steal-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg hidden">Rebut Poin!</button>
+            </div>
+        </div>
+
+        <div id="confirm-back-modal" class="fixed inset-0 modal-bg items-center justify-center hidden">
+            <div class="bg-white text-gray-900 p-8 rounded-lg shadow-2xl text-center max-w-sm mx-auto">
+                <h2 class="text-2xl font-bold mb-4">Kembali ke Menu?</h2>
+                <p class="text-lg mb-6">Progres permainan saat ini akan hilang. Apakah Anda yakin?</p>
+                <div class="flex justify-center gap-4">
+                    <button id="confirm-back-no-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">Tidak</button>
+                    <button id="confirm-back-yes-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg">Ya, Kembali</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="confirm-delete-all-modal" class="fixed inset-0 modal-bg items-center justify-center hidden">
+            <div class="bg-white text-gray-900 p-8 rounded-lg shadow-2xl text-center max-w-sm mx-auto">
+                <h2 class="text-2xl font-bold mb-4">Hapus Semua Pertanyaan?</h2>
+                <p class="text-lg mb-6">Tindakan ini tidak dapat diurungkan. Apakah Anda yakin ingin menghapus semua pertanyaan yang telah Anda buat?</p>
+                <div class="flex justify-center gap-4">
+                    <button id="confirm-delete-no-btn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">Batal</button>
+                    <button id="confirm-delete-yes-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded-lg">Ya, Hapus Semua</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- New generic message modal to replace alert() -->
+        <div id="message-modal" class="fixed inset-0 modal-bg items-center justify-center hidden z-50">
+            <div class="bg-white text-gray-900 p-8 rounded-lg shadow-2xl text-center max-w-sm mx-auto">
+                <h2 id="message-modal-title" class="text-2xl font-bold mb-4"></h2>
+                <p id="message-modal-text" class="text-lg mb-6"></p>
+                <button id="message-modal-close-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- DOM ELEMENTS ---
+        const board = document.getElementById('board');
+        const questionText = document.getElementById('question-text');
+        const answerInput = document.getElementById('answer-input');
+        const submitButton = document.getElementById('submit-answer');
+        const scoreAEl = document.getElementById('score-a');
+        const scoreBEl = document.getElementById('score-b');
+        const roundTotalEl = document.getElementById('round-total');
+        const strikesEl = document.querySelectorAll('#strikes .strike');
+        const messageArea = document.getElementById('message-area');
+        
+        const playGameMenuBtn = document.getElementById('play-game-menu-btn');
+        const playGameMenuScreen = document.getElementById('play-game-menu-screen');
+        const startGameBtns = document.querySelectorAll('.start-game-btn');
+        const backToMenuFromPlayBtn = document.getElementById('back-to-menu-from-play-btn');
+        const gameHeaderTitle = document.getElementById('game-header-title');
+        const teamPlayPanel = document.getElementById('team-play-panel');
+
+        const mainGameEl = document.getElementById('main-game');
+        const mainMenuScreenEl = document.getElementById('main-menu-screen');
+        
+        const createQuestionMenuBtn = document.getElementById('create-question-menu-btn');
+        const createQuestionMenuScreen = document.getElementById('create-question-menu-screen');
+        const createQuestionBtns = document.querySelectorAll('.create-question-btn');
+        const backToMenuFromCreateBtn = document.getElementById('back-to-menu-from-create-btn');
+
+        const questionFormScreen = document.getElementById('question-form-screen');
+        const questionFormTitle = document.getElementById('question-form-title');
+        const newQuestionInput = document.getElementById('new-question-input');
+        const newAnswersContainer = document.getElementById('new-answers-container');
+        const addAnswerBtn = document.getElementById('add-answer-btn');
+        const saveQuestionBtn = document.getElementById('save-question-btn');
+        const backToCreateMenuBtn = document.getElementById('back-to-create-menu-btn');
+        const formMessage = document.getElementById('form-message');
+
+        const viewQuestionsBtn = document.getElementById('view-questions-btn');
+        const questionListScreen = document.getElementById('question-list-screen');
+        const questionsListContainer = document.getElementById('questions-list-container');
+        const backToMenuFromListBtn = document.getElementById('back-to-menu-from-list-btn');
+        const deleteAllQuestionsBtn = document.getElementById('delete-all-questions-btn');
+        
+        const roundEndModal = document.getElementById('round-end-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalText = document.getElementById('modal-text');
+        const nextRoundBtn = document.getElementById('next-round-btn');
+        const stealBtn = document.getElementById('steal-btn');
+
+        const ingameBackToMenuBtn = document.getElementById('ingame-back-to-menu-btn');
+        const skipQuestionBtn = document.getElementById('skip-question-btn');
+        const confirmBackModal = document.getElementById('confirm-back-modal');
+        const confirmBackYesBtn = document.getElementById('confirm-back-yes-btn');
+        const confirmBackNoBtn = document.getElementById('confirm-back-no-btn');
+
+        const confirmDeleteAllModal = document.getElementById('confirm-delete-all-modal');
+        const confirmDeleteYesBtn = document.getElementById('confirm-delete-yes-btn');
+        const confirmDeleteNoBtn = document.getElementById('confirm-delete-no-btn');
+        
+        const messageModal = document.getElementById('message-modal');
+        const messageModalTitle = document.getElementById('message-modal-title');
+        const messageModalText = document.getElementById('message-modal-text');
+        const messageModalCloseBtn = document.getElementById('message-modal-close-btn');
+
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsModal = document.getElementById('settings-modal');
+        const closeSettingsBtn = document.getElementById('close-settings-btn');
+        
+        const toggleGameStartSound = document.getElementById('toggle-game-start-sound');
+        const toggleWrongAnswerSound = document.getElementById('toggle-wrong-answer-sound');
+        const toggleCorrectAnswerSound = document.getElementById('toggle-correct-answer-sound');
+        const toggleAllAnswersSound = document.getElementById('toggle-all-answers-sound');
+        
+        const importSpecificCsvBtn = document.getElementById('import-specific-csv-btn');
+        const specificCsvFileInput = document.getElementById('specific-csv-file-input');
+        const masterVolumeSlider = document.getElementById('master-volume-slider');
+
+        // --- GAME STATE ---
+        let userQuestions = { rebutan: [], utama: [], bonus: [] };
+        let currentQuestionType = 'utama';
+        let gameData = [];
+        let availableQuestions = [];
+        let currentQuestionIndex = 0;
+        let scores = { a: 0, b: 0 };
+        let roundTotal = 0;
+        let strikes = 0;
+        let activeTeam = 'a';
+        let revealedAnswers = [];
+        let audioInitialized = false;
+
+        let audioSettings = {
+            gameStart: true,
+            wrongAnswer: true,
+            correctAnswer: true,
+            allAnswers: true,
+        };
+
+        // --- LOCAL STORAGE FUNCTIONS ---
+        function loadQuestionsFromLocalStorage() {
+            try {
+                const storedQuestions = localStorage.getItem('family100_questions');
+                if (storedQuestions) {
+                    userQuestions = JSON.parse(storedQuestions);
+                }
+            } catch (e) {
+                console.error("Failed to load questions from localStorage:", e);
+            }
+        }
+
+        function saveQuestionsToLocalStorage() {
+            try {
+                localStorage.setItem('family100_questions', JSON.stringify(userQuestions));
+            } catch (e) {
+                console.error("Failed to save questions to localStorage:", e);
+                showMessage("Kesalahan", "Gagal menyimpan pertanyaan. Periksa pengaturan browser Anda.");
+            }
+        }
+        
+        function deleteAllQuestionsFromLocalStorage() {
+            try {
+                localStorage.removeItem('family100_questions');
+                userQuestions = { rebutan: [], utama: [], bonus: [] };
+                showMessage("Berhasil", "Semua pertanyaan berhasil dihapus.");
+                renderQuestionList();
+            } catch (e) {
+                console.error("Failed to delete all questions from localStorage:", e);
+                showMessage("Kesalahan", "Gagal menghapus semua pertanyaan.");
+            }
+        }
+
+        function loadAudioSettingsFromLocalStorage() {
+            try {
+                const storedSettings = localStorage.getItem('family100_audio_settings');
+                if (storedSettings) {
+                    audioSettings = JSON.parse(storedSettings);
+                }
+            } catch (e) {
+                console.error("Failed to load audio settings from localStorage:", e);
+            }
+        }
+
+        function saveAudioSettingsToLocalStorage() {
+            try {
+                localStorage.setItem('family100_audio_settings', JSON.stringify(audioSettings));
+            } catch (e) {
+                console.error("Failed to save audio settings to localStorage:", e);
+                showMessage("Kesalahan", "Gagal menyimpan pengaturan audio.");
+            }
+        }
+
+        // --- AUDIO SETUP ---
+        const synth = new Tone.Synth({ volume: 0 }).toDestination();
+        let mainMenuPlayer, inGamePlayer;
+
+        function playWrongAnswerSound() { if(audioSettings.wrongAnswer) synth.triggerAttackRelease("C2", "8n"); }
+        function playGameStartSound() { if(audioSettings.gameStart) { synth.triggerAttackRelease("C5", "8n", Tone.now()); synth.triggerAttackRelease("G5", "8n", Tone.now() + 0.2); } }
+        function playCorrectAnswerSound() { if(audioSettings.correctAnswer) synth.triggerAttackRelease("C5", "16n"); }
+        function playAllAnswersSound() { if(audioSettings.allAnswers) { const now = Tone.now(); synth.triggerAttackRelease("C4", "8n", now); synth.triggerAttackRelease("E4", "8n", now + 0.4); synth.triggerAttackRelease("G4", "8n", now + 0.8); synth.triggerAttackRelease("C5", "4n", now + 1.2); } }
+        
+        function stopAllMusic() {
+            if (mainMenuPlayer && mainMenuPlayer.state === "started") mainMenuPlayer.stop();
+            if (inGamePlayer && inGamePlayer.state === "started") inGamePlayer.stop();
+        }
+
+        // --- UTILITY FUNCTIONS ---
+        async function initializeAudio() {
+            if (!audioInitialized) {
+                await Tone.start();
+                audioInitialized = true;
+                console.log("Audio context started");
+            }
+        }
+        
+        function showMessage(title, text) {
+            messageModalTitle.textContent = title;
+            messageModalText.textContent = text;
+            messageModal.style.display = 'flex';
+        }
+
+        function showScreen(screenToShow) {
+            [mainGameEl, mainMenuScreenEl, createQuestionMenuScreen, questionFormScreen, questionListScreen, playGameMenuScreen].forEach(screen => screen.classList.add('hidden'));
+            screenToShow.classList.remove('hidden');
+            if (screenToShow !== mainGameEl) {
+                stopAllMusic();
+            }
+        }
+
+        function showQuestionCreator(type) {
+            currentQuestionType = type;
+            const titles = { rebutan: 'Buat Pertanyaan Rebutan', utama: 'Buat Pertanyaan Utama', bonus: 'Buat Pertanyaan Babak Bonus' };
+            questionFormTitle.textContent = titles[type];
+            showScreen(questionFormScreen);
+            newQuestionInput.value = '';
+            newAnswersContainer.innerHTML = '';
+            addAnswerRow(); addAnswerRow();
+        }
+
+        function showQuestionList() {
+            showScreen(questionListScreen);
+            renderQuestionList();
+        }
+
+        function renderQuestionList() {
+            questionsListContainer.innerHTML = '';
+            const hasQuestions = Object.values(userQuestions).some(arr => arr.length > 0);
+            if (!hasQuestions) {
+                questionsListContainer.innerHTML = '<p class="text-center text-gray-400">Belum ada pertanyaan yang Anda buat.</p>';
+                deleteAllQuestionsBtn.classList.add('hidden');
+                return;
+            }
+            deleteAllQuestionsBtn.classList.remove('hidden');
+            const createCategorySection = (title, questions) => {
+                if (questions.length === 0) return;
+                const header = document.createElement('h3');
+                header.className = 'text-xl font-bold text-yellow-300 border-b-2 border-gray-600 pb-2 mb-3 mt-4';
+                header.textContent = title;
+                questionsListContainer.appendChild(header);
+                questions.forEach((q, index) => {
+                    const questionCard = document.createElement('div');
+                    questionCard.className = 'bg-gray-700 p-4 rounded-lg';
+                    let answersHtml = q.answers.map(a => `<li class="flex justify-between"><span>${a.answer}</span> <span class="font-bold text-yellow-400">${a.points}</span></li>`).join('');
+                    questionCard.innerHTML = `<p class="font-bold text-lg mb-2">${index + 1}. ${q.question}</p><ul class="list-disc list-inside space-y-1">${answersHtml}</ul>`;
+                    questionsListContainer.appendChild(questionCard);
+                });
+            };
+            createCategorySection('Pertanyaan Rebutan', userQuestions.rebutan);
+            createCategorySection('Pertanyaan Utama', userQuestions.utama);
+            createCategorySection('Pertanyaan Babak Bonus', userQuestions.bonus);
+        }
+
+        function updateAudioToggles() {
+            toggleGameStartSound.checked = audioSettings.gameStart;
+            toggleWrongAnswerSound.checked = audioSettings.wrongAnswer;
+            toggleCorrectAnswerSound.checked = audioSettings.correctAnswer;
+            toggleAllAnswersSound.checked = audioSettings.allAnswers;
+        }
+
+        function addAnswerRow() {
+            const answerRow = document.createElement('div');
+            answerRow.classList.add('flex', 'gap-3', 'items-center');
+            answerRow.innerHTML = `<input type="text" placeholder="Jawaban" class="w-2/3 p-2 rounded-lg form-input flex-grow"><input type="number" placeholder="Skor" class="w-1/4 p-2 rounded-lg form-input"><button class="remove-answer-btn bg-red-600 hover:bg-red-700 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-lg flex-shrink-0">-</button>`;
+            newAnswersContainer.appendChild(answerRow);
+            answerRow.querySelector('.remove-answer-btn').addEventListener('click', () => {
+                if (newAnswersContainer.children.length > 2) answerRow.remove();
+                else showMessage("Perhatian", "Minimal harus ada 2 jawaban.");
+            });
+        }
+
+        function saveQuestion() {
+            const question = newQuestionInput.value.trim();
+            if (!question) { showMessage("Perhatian", "Pertanyaan tidak boleh kosong!"); return; }
+            const answers = [];
+            Array.from(newAnswersContainer.children).forEach(row => {
+                const answerInput = row.querySelector('input[type="text"]');
+                const scoreInput = row.querySelector('input[type="number"]');
+                if (answerInput && scoreInput) {
+                    const answerText = answerInput.value.trim();
+                    const answerPoints = parseInt(scoreInput.value);
+                    if (answerText && !isNaN(answerPoints) && answerPoints > 0) {
+                        answers.push({ answer: answerText, points: answerPoints });
+                    }
+                }
+            });
+            if (answers.length < 2) { showMessage("Perhatian", "Harap isi setidaknya dua jawaban dan skor yang valid."); return; }
+            
+            const newQuestion = {
+                question: question,
+                answers: answers,
+                type: currentQuestionType
+            };
+            userQuestions[currentQuestionType].push(newQuestion);
+            saveQuestionsToLocalStorage();
+            
+            newQuestionInput.value = '';
+            newAnswersContainer.innerHTML = '';
+            addAnswerRow(); addAnswerRow();
+            formMessage.textContent = "Pertanyaan berhasil disimpan!";
+            setTimeout(() => { formMessage.textContent = '' }, 2000);
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startGame(type) {
+            playGameStartSound();
+            if (inGamePlayer && inGamePlayer.loaded) {
+                inGamePlayer.start();
+            }
+            
+            const gameTitles = { rebutan: 'Babak Rebutan', utama: 'Babak Utama', bonus: 'Babak Bonus' };
+            
+            // Check if there are questions for the selected round
+            const questionsForRound = userQuestions[type];
+            if (!questionsForRound || questionsForRound.length === 0) {
+                showMessage("Tidak Ada Pertanyaan", `Tidak ada 'Pertanyaan ${gameTitles[type]}' yang tersedia. Silakan buat beberapa terlebih dahulu.`);
+                return;
+            }
+
+            gameData = [...questionsForRound];
+            
+            currentQuestionType = type;
+            gameHeaderTitle.textContent = gameTitles[type].toUpperCase();
+            showScreen(mainGameEl);
+            shuffle(gameData);
+            availableQuestions = [...gameData];
+            scores = { a: 0, b: 0 };
+            currentQuestionIndex = -1;
+            updateScoreboard();
+            nextRound();
+        }
+
+        function loadQuestion() {
+            board.innerHTML = '';
+            strikes = 0;
+            roundTotal = 0;
+            revealedAnswers = [];
+            answerInput.value = '';
+            answerInput.disabled = false;
+            submitButton.disabled = false;
+            updateScoreboard();
+            updateStrikes();
+            messageArea.textContent = '';
+            
+            teamPlayPanel.classList.remove('hidden');
+            skipQuestionBtn.classList.remove('hidden');
+
+            const currentQuestion = availableQuestions[currentQuestionIndex];
+            questionText.textContent = currentQuestion.question;
+            
+            currentQuestion.answers.forEach((ans, index) => {
+                const item = document.createElement('div');
+                item.classList.add('board-item', 'rounded-lg', 'h-16', 'relative', 'cursor-pointer');
+                item.dataset.index = index;
+                const front = document.createElement('div');
+                front.classList.add('front', 'font-bungee', 'text-2xl', 'text-yellow-400');
+                front.textContent = index + 1;
+                const back = document.createElement('div');
+                back.classList.add('back', 'rounded-lg', 'flex', 'justify-between', 'items-center', 'w-full', 'px-4');
+                const answerText = document.createElement('span');
+                answerText.textContent = ans.answer.toUpperCase();
+                answerText.classList.add('text-lg', 'font-bold');
+                const answerPoints = document.createElement('span');
+                answerPoints.textContent = ans.points;
+                answerPoints.classList.add('font-bungee', 'text-2xl');
+                back.appendChild(answerText);
+                back.appendChild(answerPoints);
+                item.appendChild(front);
+                item.appendChild(back);
+                board.appendChild(item);
+            });
+        }
+        
+        function normalizeString(str) { return str.trim().toLowerCase().replace(/\s+/g, ' '); }
+
+        function checkAnswer() {
+            const userAnswer = normalizeString(answerInput.value);
+            if (!userAnswer) return;
+            const currentAnswersData = currentAnswers();
+            const foundIndex = currentAnswersData.findIndex(item => normalizeString(item.answer) === userAnswer);
+            if (foundIndex !== -1 && !revealedAnswers.includes(foundIndex)) {
+                revealAnswer(foundIndex);
+            } else if (foundIndex !== -1 && revealedAnswers.includes(foundIndex)) {
+                displayMessage("Sudah ditebak!", "orange");
+            } else {
+                addStrike();
+            }
+            answerInput.value = '';
+        }
+        
+        function displayMessage(text, color) {
+            messageArea.textContent = text;
+            messageArea.style.color = color;
+            setTimeout(() => { messageArea.textContent = '' }, 1500);
+        }
+
+        function revealAnswer(index) {
+            const currentAnswer = currentAnswers()[index];
+            const itemToFlip = document.querySelector(`.board-item[data-index='${index}']`);
+            if (itemToFlip && !itemToFlip.classList.contains('flipped')) {
+                playCorrectAnswerSound();
+                itemToFlip.classList.add('flipped');
+                revealedAnswers.push(index);
+                roundTotal += currentAnswer.points;
+                updateScoreboard();
+                displayMessage("BENAR!", "#22c55e");
+                if (revealedAnswers.length === currentAnswers().length) {
+                    playAllAnswersSound();
+                    setTimeout(() => endRound(true, activeTeam), 1000);
+                }
+            }
+        }
+        
+        function currentAnswers() { return availableQuestions[currentQuestionIndex].answers; }
+
+        function addStrike() {
+            playWrongAnswerSound();
+            if (strikes < 3) {
+                strikesEl[strikes].classList.add('show');
+                strikes++;
+                displayMessage("SALAH!", "#ef4444");
+            }
+            if (strikes === 3) {
+                answerInput.disabled = true;
+                submitButton.disabled = true;
+                setTimeout(showStealModal, 1000);
+            }
+        }
+        
+        function showStealModal() {
+            const otherTeam = activeTeam === 'a' ? 'B' : 'A';
+            modalTitle.textContent = "3x Salah!";
+            modalText.textContent = `Tim ${otherTeam} punya kesempatan untuk merebut poin!`;
+            stealBtn.classList.remove('hidden');
+            nextRoundBtn.classList.add('hidden');
+            roundEndModal.style.display = 'flex';
+        }
+        
+        function handleSteal() {
+            const stealingTeam = activeTeam === 'a' ? 'b' : 'a';
+            roundEndModal.style.display = 'none';
+            displayMessage(`Tim ${stealingTeam.toUpperCase()}, coba rebut!`, 'cyan');
+            answerInput.value = '';
+            answerInput.disabled = false;
+            submitButton.disabled = false;
+            answerInput.focus();
+            submitButton.onclick = () => {
+                const userAnswer = normalizeString(answerInput.value);
+                const remainingAnswers = currentAnswers().filter((_, i) => !revealedAnswers.includes(i));
+                const isCorrect = remainingAnswers.some(a => normalizeString(a.answer) === userAnswer);
+                if (isCorrect) {
+                    displayMessage(`Tim ${stealingTeam.toUpperCase()} Berhasil Merebut!`, 'cyan');
+                    endRound(false, stealingTeam);
+                } else {
+                    displayMessage(`Tim ${stealingTeam.toUpperCase()} Gagal!`, '#ef4444');
+                    endRound(false, activeTeam);
+                }
+            };
+        }
+
+        function endRound(showModal = true, winningTeam) {
+            answerInput.disabled = true;
+            submitButton.disabled = true;
+            if(winningTeam) scores[winningTeam] += roundTotal;
+            updateScoreboard();
+            if (!showModal) {
+                 setTimeout(nextRound, 2500);
+                 return;
+            }
+            modalTitle.textContent = "Babak Selesai!";
+            modalText.textContent = `Tim ${winningTeam.toUpperCase()} mendapatkan ${roundTotal} poin!`;
+            nextRoundBtn.classList.remove('hidden');
+            stealBtn.classList.add('hidden');
+            roundEndModal.style.display = 'flex';
+        }
+
+        function nextRound() {
+            roundEndModal.style.display = 'none';
+            currentQuestionIndex++;
+            if (currentQuestionIndex >= availableQuestions.length) {
+                endGame();
+                return;
+            }
+            activeTeam = activeTeam === 'a' ? 'b' : 'a';
+            displayMessage(`Babak Baru! Giliran Tim ${activeTeam.toUpperCase()}`, 'white');
+            loadQuestion();
+        }
+        
+        function endGame() {
+            stopAllMusic();
+            let winnerText = scores.a > scores.b ? 'Tim A Menang!' : (scores.b > scores.a ? 'Tim B Menang!' : 'Permainan Seri!');
+            questionText.textContent = 'PERMAINAN SELESAI!';
+            board.innerHTML = `<div class="text-center col-span-1 md:col-span-2 text-4xl font-bungee text-yellow-400">${winnerText}</div>`;
+            document.getElementById('input-area').classList.add('hidden');
+            skipQuestionBtn.classList.add('hidden');
+            setTimeout(() => {
+                 showScreen(mainMenuScreenEl);
+                 document.getElementById('input-area').classList.remove('hidden');
+            }, 5000);
+        }
+
+        function updateScoreboard() {
+            scoreAEl.textContent = scores.a;
+            scoreBEl.textContent = scores.b;
+            roundTotalEl.textContent = roundTotal;
+        }
+        
+        function updateStrikes() { strikesEl.forEach(el => el.classList.remove('show')); }
+
+        function parseSpecificCSV(csvText) {
+            const lines = csvText.trim().split(/\r?\n/);
+            const questions = {};
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',');
+                if (values.length < 3) continue;
+
+                let question = values[0].trim().replace(/"/g, '');
+                let answer = values[1].trim().replace(/"/g, '');
+                const points = parseInt(values[2].trim());
+
+                if (!question || !answer || isNaN(points)) {
+                    console.warn(`Baris CSV tidak valid dilewati: ${lines[i]}`);
+                    continue;
+                }
+                
+                if (!questions[question]) {
+                    questions[question] = {
+                        question: question,
+                        answers: [],
+                        type: currentQuestionType
+                    };
+                }
+                questions[question].answers.push({ answer: answer, points: points });
+            }
+
+            for (const key in questions) {
+                userQuestions[currentQuestionType].push(questions[key]);
+            }
+            saveQuestionsToLocalStorage();
+            showMessage("Berhasil", `${Object.keys(questions).length} pertanyaan untuk babak '${currentQuestionType}' berhasil diimpor!`);
+            specificCsvFileInput.value = '';
+        }
+
+        function setupAudioControls(type) {
+            const fileInput = document.getElementById(`${type}-music-input`);
+            const selectBtn = document.getElementById(`${type}-music-select-btn`);
+            const playBtn = document.getElementById(`${type}-music-play-btn`);
+            const stopBtn = document.getElementById(`${type}-music-stop-btn`);
+            const deleteBtn = document.getElementById(`${type}-music-delete-btn`);
+            const statusEl = document.getElementById(`${type}-music-status`);
+            let playerRef = type === 'main-menu' ? 'mainMenuPlayer' : 'inGamePlayer';
+
+            selectBtn.addEventListener('click', () => fileInput.click());
+
+            fileInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                if (window[playerRef]) window[playerRef].dispose();
+                
+                const url = URL.createObjectURL(file);
+                window[playerRef] = new Tone.Player(url).toDestination();
+                window[playerRef].loop = true;
+
+                statusEl.textContent = file.name;
+                playBtn.classList.remove('hidden');
+                stopBtn.classList.remove('hidden');
+                deleteBtn.classList.remove('hidden');
+            });
+
+            playBtn.addEventListener('click', () => {
+                if (window[playerRef] && window[playerRef].loaded) {
+                    stopAllMusic();
+                    window[playerRef].start();
+                } else {
+                    showMessage("Perhatian", "File audio belum siap atau belum dipilih.");
+                }
+            });
+
+            stopBtn.addEventListener('click', () => {
+                if (window[playerRef]) window[playerRef].stop();
+            });
+            
+            deleteBtn.addEventListener('click', () => {
+                if (window[playerRef]) {
+                    window[playerRef].stop();
+                    window[playerRef].dispose();
+                    window[playerRef] = null;
+                }
+                fileInput.value = '';
+                statusEl.textContent = '(Tidak ada file)';
+                playBtn.classList.add('hidden');
+                stopBtn.classList.add('hidden');
+                deleteBtn.classList.add('hidden');
+            });
+        }
+
+        // --- EVENT LISTENERS ---
+        document.body.addEventListener('click', initializeAudio, { once: true });
+
+        playGameMenuBtn.addEventListener('click', () => showScreen(playGameMenuScreen));
+        startGameBtns.forEach(btn => btn.addEventListener('click', (e) => startGame(e.target.dataset.type)));
+        createQuestionMenuBtn.addEventListener('click', () => showScreen(createQuestionMenuScreen));
+        viewQuestionsBtn.addEventListener('click', () => {
+            showScreen(questionListScreen);
+            renderQuestionList();
+        });
+        
+        backToMenuFromPlayBtn.addEventListener('click', () => showScreen(mainMenuScreenEl));
+        backToMenuFromCreateBtn.addEventListener('click', () => showScreen(mainMenuScreenEl));
+        backToCreateMenuBtn.addEventListener('click', () => showScreen(createQuestionMenuScreen));
+        backToMenuFromListBtn.addEventListener('click', () => showScreen(mainMenuScreenEl));
+
+        createQuestionBtns.forEach(btn => btn.addEventListener('click', (e) => showQuestionCreator(e.target.dataset.type)));
+
+        saveQuestionBtn.addEventListener('click', saveQuestion);
+        addAnswerBtn.addEventListener('click', addAnswerRow);
+
+        submitButton.onclick = checkAnswer;
+        answerInput.addEventListener('keyup', (e) => { if (e.key === 'Enter' && !answerInput.disabled) checkAnswer(); });
+        nextRoundBtn.addEventListener('click', nextRound);
+        skipQuestionBtn.addEventListener('click', nextRound);
+        stealBtn.addEventListener('click', handleSteal);
+
+        ingameBackToMenuBtn.addEventListener('click', () => { confirmBackModal.style.display = 'flex'; });
+        confirmBackNoBtn.addEventListener('click', () => { confirmBackModal.style.display = 'none'; });
+        confirmBackYesBtn.addEventListener('click', () => { confirmBackModal.style.display = 'none'; showScreen(mainMenuScreenEl); });
+
+        deleteAllQuestionsBtn.addEventListener('click', () => { confirmDeleteAllModal.style.display = 'flex'; });
+        confirmDeleteNoBtn.addEventListener('click', () => { confirmDeleteAllModal.style.display = 'none'; });
+        confirmDeleteYesBtn.addEventListener('click', () => {
+            deleteAllQuestionsFromLocalStorage();
+            confirmDeleteAllModal.style.display = 'none';
+        });
+
+        settingsBtn.addEventListener('click', () => { settingsModal.style.display = 'flex'; });
+        closeSettingsBtn.addEventListener('click', () => { settingsModal.style.display = 'none'; saveAudioSettingsToLocalStorage(); });
+        messageModalCloseBtn.addEventListener('click', () => { messageModal.style.display = 'none'; });
+
+        toggleGameStartSound.addEventListener('change', (e) => { audioSettings.gameStart = e.target.checked; });
+        toggleWrongAnswerSound.addEventListener('change', (e) => { audioSettings.wrongAnswer = e.target.checked; });
+        toggleCorrectAnswerSound.addEventListener('change', (e) => { audioSettings.correctAnswer = e.target.checked; });
+        toggleAllAnswersSound.addEventListener('change', (e) => { audioSettings.allAnswers = e.target.checked; });
+
+        importSpecificCsvBtn.addEventListener('click', () => {
+            specificCsvFileInput.click();
+        });
+
+        specificCsvFileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    parseSpecificCSV(e.target.result);
+                } catch (error) {
+                    showMessage("Kesalahan", "Gagal memproses file CSV. Pastikan formatnya benar.");
+                    console.error("CSV Parsing Error:", error);
+                }
+            };
+            reader.readAsText(file);
+        });
+        
+        masterVolumeSlider.addEventListener('input', (e) => {
+            const value = parseFloat(e.target.value);
+            const db = Tone.gainToDb(value / 100);
+            Tone.getDestination().volume.rampTo(db, 0.1);
+        });
+
+        // --- INITIALIZATION ---
+        loadQuestionsFromLocalStorage();
+        loadAudioSettingsFromLocalStorage();
+        setupAudioControls('main-menu');
+        setupAudioControls('ingame');
+        updateAudioToggles();
+        showScreen(mainMenuScreenEl);
+    </script>
+</body>
+</html>
